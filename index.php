@@ -2,31 +2,40 @@
 declare(strict_types=1);
 
 require __DIR__ . "/data.php";
+require __DIR__ . "/koneksi.php";
 require __DIR__ . "/functions.php";
 
-// ---------- 1. Tangkap parameter GET dari URL ----------
+// ---------- 1. Tangkap parameter GET (sama seperti P9) ----------
 $kataKunci = trim((string) filter_input(INPUT_GET, "q"));
 $kategoriDipilih = (string) filter_input(INPUT_GET, "kategori");
-$urutan = (string) filter_input(INPUT_GET, "urut");
+$urut = (string) filter_input(INPUT_GET, "urut");
+// ---------- 2. Daftar kategori kini dibaca dari database ----------
+$dataKategori = ambilSemuaKategori($pdo);
 
-// ---------- 2. Validasi kategori ----------
+$jumlahPerKategori = array_column(
+    $dataKategori,
+    "jumlah_produk",
+    "nama"
+);
+
+$daftarKategori = array_merge(
+    ["Semua"],
+    array_column($dataKategori, "nama")
+);
+
 if (!in_array($kategoriDipilih, $daftarKategori, true)) {
     $kategoriDipilih = "Semua";
 }
 
-// ---------- 3. Filter kategori, lalu cari nama ----------
-$produkTampil = filterKategori($daftarProduk, $kategoriDipilih);
-$produkTampil = cariProduk($produkTampil, $kataKunci);
-// ---------- 4. Urutkan harga produk ----------
-if ($urutan === "termurah") {
-    usort($produkTampil, function ($a, $b) {
-        return $a["harga"] <=> $b["harga"];
-    });
-} elseif ($urutan === "termahal") {
-    usort($produkTampil, function ($a, $b) {
-        return $b["harga"] <=> $a["harga"];
-    });
+// ---------- 3. Validasi pengurutan ----------
+$daftarUrutan = ["termurah", "termahal", "nama"];
+
+if (!in_array($urut, $daftarUrutan, true)) {
+    $urut = "termurah";
 }
+
+// ---------- 4. Pencarian, filter, dan pengurutan ----------
+$produkTampil = ambilProduk($pdo, $kataKunci, $kategoriDipilih, $urut);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -52,26 +61,23 @@ if ($urutan === "termurah") {
         <select name="kategori">
             <?php foreach ($daftarKategori as $kategori): ?>
                 <option value="<?= e($kategori) ?>" <?= $kategori === $kategoriDipilih ? "selected" : "" ?>>
-                     <?= e($kategori) ?>
+                    <?= e(
+                        $kategori === "Semua"
+                            ? $kategori
+                            : $kategori . " (" . $jumlahPerKategori[$kategori] . ")"
+                    ) ?>
                 </option>
             <?php endforeach; ?>
         </select>
         <select name="urut">
-            <option value="">Urutan Default</option>
-            <option value="termurah" <?= $urutan === "termurah" ? "selected" : "" ?>>
-                Harga Termurah
-            </option>
-            <option value="termahal" <?= $urutan === "termahal" ? "selected" : "" ?>>
-                Harga Termahal
-            </option>
-            
-        </select>
+            <option value="termurah" <?= $urut === "termurah" ? "selected" : "" ?>>Harga Termurah</option>
+            <option value="termahal" <?= $urut === "termahal" ? "selected" : "" ?>>Harga Termahal</option>
+            <option value="nama" <?= $urut === "nama" ? "selected" : "" ?>>Nama Produk</option>
+    </select>
         <button type="submit">Cari</button>
     </form>
 
-    <?php if ($kataKunci !== ""): ?>
-        <p class="info">Hasil pencarian "<?= e($kataKunci) ?>": <?= count($produkTampil) ?> produk.</p>
-    <?php endif; ?>
+    <p class="info"><?= count($produkTampil) ?> produk ditemukan.</p>
 
     <section class="grid">
         <?php if (count($produkTampil) === 0): ?>
@@ -82,7 +88,11 @@ if ($urutan === "termurah") {
             <?php $status = statusStok($produk["stok"]); ?>
             <article class="kartu">
                 <span class="<?= kelasBadge($status) ?>"><?= $status ?></span>
-                <h2><?= e($produk["nama"]) ?></h2>
+                <h2>
+                    <a href="produk.php?kode=<?= urlencode($produk["kode"]) ?>">
+                        <?= e($produk["nama"]) ?>
+                    </a>
+                </h2>
                 <p class="kategori"><?= e($produk["kategori"]) ?> · <?= e($produk["kode"]) ?></p>
                 <p class="harga"><?= formatRupiah($produk["harga"]) ?></p>
                 <?php if ($produk["stok"] > 0): ?>

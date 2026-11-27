@@ -209,3 +209,46 @@ button:hover {
     background-color: #26265a;
     color: #ffffff;
 }
+
+/* ---------- P10: tautan nama produk & halaman detail ---------- */
+.kartu h2 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.kartu h2 a:hover {
+    color: #d9822b;
+}
+
+.detail p {
+    margin-bottom: 8px;
+}
+
+.detail .tombol {
+    margin-right: 12px;
+}
+
+
+/* Tampilan tabel ringkasan produk */
+.tabel-ringkasan {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    background: white;
+}
+
+.tabel-ringkasan th,
+.tabel-ringkasan td {
+    padding: 12px 15px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+
+.tabel-ringkasan th {
+    background: #087789;
+    color: white;
+}
+
+.tabel-ringkasan tr:nth-child(even) {
+    background: #f2f6f7;
+}

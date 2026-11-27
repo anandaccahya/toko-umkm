@@ -2,11 +2,11 @@
 declare(strict_types=1);
 
 require __DIR__ . "/data.php";
+require __DIR__ . "/koneksi.php";
 require __DIR__ . "/functions.php";
 
-// Baca semua pesanan dari file JSON, tampilkan yang terbaru di atas
-$daftarPesanan = array_reverse(bacaPesanan(FILE_PESANAN));
-
+// Baca semua pesanan dari database MySQL
+$daftarPesanan = bacaPesanan($pdo);
 // Ambil kata kunci pencarian dari GET
 $kataKunci = trim($_GET["cari"] ?? "");
 
