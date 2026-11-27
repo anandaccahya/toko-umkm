@@ -56,9 +56,9 @@ function ambilProduk(PDO $pdo, string $kataKunci = "", string $kategori = "Semua
 }
 
 // Fungsi untuk mengamankan output HTML
-function e(string $teks): string
+function e(?string $teks): string
 {
-    return htmlspecialchars($teks, ENT_QUOTES, "UTF-8");
+    return htmlspecialchars($teks ?? "", ENT_QUOTES, "UTF-8");
 }
 
 // Fungsi untuk mengubah angka menjadi format Rupiah
