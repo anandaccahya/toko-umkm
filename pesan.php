@@ -1,18 +1,15 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . "/data.php";
-require __DIR__ . "/koneksi.php";
-require __DIR__ . "/functions.php";
+require __DIR__ . "/includes/init.php";
 
-// Daftar produk dibaca dari database
+// Daftar produk untuk dropdown
 $daftarProduk = ambilProduk($pdo);
+
 // ---------- 1. Nilai awal form ----------
 $input = [
     "nama"        => "",
     "whatsapp"    => "",
-    "alamat"      => "",
-    "metode_pengambilan" => "",
     "kode_produk" => (string) filter_input(INPUT_GET, "produk"),
     "jumlah"      => "1",
     "catatan"     => "",
@@ -26,8 +23,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $input = [
         "nama"        => trim((string) filter_input(INPUT_POST, "nama")),
         "whatsapp"    => trim((string) filter_input(INPUT_POST, "whatsapp")),
-        "alamat"      => trim((string) filter_input(INPUT_POST, "alamat")),
-        "metode_pengambilan" => trim((string) filter_input(INPUT_POST, "metode_pengambilan")),
         "kode_produk" => (string) filter_input(INPUT_POST, "kode_produk"),
         "jumlah"      => trim((string) filter_input(INPUT_POST, "jumlah")),
         "catatan"     => trim((string) filter_input(INPUT_POST, "catatan")),
@@ -37,53 +32,31 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $produk = ambilProdukByKode($pdo, $input["kode_produk"]);
     $kesalahan = validasiPesanan($input, $produk);
 
-    // 2c. Lolos validasi: simpan ke database, lalu REDIRECT
+    // 2c. Lolos validasi: INSERT ke database + kurangi stok, lalu PRG
     if (count($kesalahan) === 0) {
-    $jumlah = (int) $input["jumlah"];
-    $kode = buatKodePesanan($pdo);
-
-
-    simpanPesanan($pdo, [
-        "kode"                => $kode,
-        "nama"                => $input["nama"],
-        "whatsapp"            => $input["whatsapp"],
-        "alamat"              => $input["alamat"],
-        "metode_pengambilan"  => $input["metode_pengambilan"],
-        "id_produk"           => $produk["id"],
-        "harga"               => $produk["harga"],
-        "jumlah"              => $jumlah,
-        "catatan"             => $input["catatan"],
-    ]);
-
-    header("Location: pesan.php?status=berhasil&kode=" . urlencode($kode), true, 303);
-    exit;
-}
+        try {
+            $kode = simpanPesanan($pdo, $produk, $input);
+            header("Location: pesan.php?status=berhasil&kode=" . urlencode($kode), true, 303);
+            exit;
+        } catch (RuntimeException $e) {
+            // Stok habis duluan karena pembeli lain (antara validasi dan simpan)
+            $kesalahan["jumlah"] = "Maaf, stok baru saja berubah. Silakan periksa lagi.";
+        }
+    }
 }
 
 // ---------- 3. Setelah redirect: baca status dari URL ----------
 $status = filter_input(INPUT_GET, "status");
 $kodeBaru = filter_input(INPUT_GET, "kode", FILTER_VALIDATE_REGEXP, [
-    "options" => ["regexp" => "/^PSN-[0-9]{4}$/"],
+    "options" => ["regexp" => "/^PSN-[0-9A-F]{4,6}$/"],
 ]);
 $berhasil = ($status === "berhasil" && is_string($kodeBaru));
+
+// ---------- 4. Tampilan ----------
+$judulHalaman = "Pesan";
+$menuAktif = "pesan";
+require __DIR__ . "/includes/header.php";
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pesan · <?= e($namaToko) ?></title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header class="kepala">
-    <h1><?= e($namaToko) ?></h1>
-    <nav class="menu">
-        <a href="index.php">Katalog</a>
-        <a href="pesan.php" class="aktif">Pesan</a>
-        <a href="daftar-pesanan.php">Daftar Pesanan</a>
-    </nav>
-</header>
 
 <main class="wadah sempit">
     <h2>Form Pemesanan</h2>
@@ -118,33 +91,6 @@ $berhasil = ($status === "berhasil" && is_string($kodeBaru));
         </div>
 
         <div class="isian">
-            <label for="alamat">Alamat Pengiriman</label>
-            <textarea id="alamat" name="alamat" rows="3" minlength="10"
-                      maxlength="150" required
-                      placeholder="Masukkan alamat lengkap pengiriman"><?= e($input["alamat"]) ?></textarea>
-            <?php if (isset($kesalahan["alamat"])): ?>
-                <small class="galat"><?= e($kesalahan["alamat"]) ?></small>
-            <?php endif; ?>
-        </div>
-
-        <div class="isian">
-            <p>Metode Pengambilan</p>
-            <label>
-                <input type="radio" name="metode_pengambilan" value="Ambil di toko"
-                    <?= $input["metode_pengambilan"] === "Ambil di toko" ? "checked" : "" ?>>
-                Ambil di toko
-            </label>
-            <label>
-                <input type="radio" name="metode_pengambilan" value="Kirim kurir"
-                    <?= $input["metode_pengambilan"] === "Kirim kurir" ? "checked" : "" ?>>
-                Kirim kurir
-            </label>
-            <?php if (isset($kesalahan["metode_pengambilan"])): ?>
-                <small class="galat"><?= e($kesalahan["metode_pengambilan"]) ?></small>
-            <?php endif; ?>
-        </div>
-
-        <div class="isian">
             <label for="kode_produk">Produk</label>
             <select id="kode_produk" name="kode_produk">
                 <option value="">-- pilih produk --</option>
@@ -152,7 +98,7 @@ $berhasil = ($status === "berhasil" && is_string($kodeBaru));
                     <option value="<?= e($item["kode"]) ?>"
                         <?= $item["kode"] === $input["kode_produk"] ? "selected" : "" ?>
                         <?= (int) $item["stok"] === 0 ? "disabled" : "" ?>>
-                        <?= e($item["nama"]) ?> · <?= formatRupiah((int) $item["harga"]) ?>
+                        <?= e($item["nama"]) ?> &middot; <?= formatRupiah((int) $item["harga"]) ?>
                         <?= (int) $item["stok"] === 0 ? "(habis)" : "" ?>
                     </option>
                 <?php endforeach; ?>
@@ -183,8 +129,4 @@ $berhasil = ($status === "berhasil" && is_string($kodeBaru));
     </form>
 </main>
 
-<footer class="kaki">
-    <p>&copy; <?= date("Y") ?> Pemrograman Web · Informatika TSU</p>
-</footer>
-</body>
-</html>
+<?php require __DIR__ . "/includes/footer.php"; ?>

@@ -252,3 +252,41 @@ button:hover {
 .tabel-ringkasan tr:nth-child(even) {
     background: #f2f6f7;
 }
+
+
+.kepala h1 a {
+    color: inherit;
+    text-decoration: none;
+}
+.baris-judul {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.alert--peringatan {
+    background-color: #fdf0dd;
+    border: 1px solid #d9822b;
+}
+.isian-ganda {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.isian-ganda .isian {
+    min-width: 0;
+}
+.isian-ganda input {
+    width: 100%;
+}
+.tombol--kecil {
+    padding: 4px 12px;
+    font-size: 0.9rem;
+}
+.tombol--sekunder {
+    background-color: #ffffff;
+    color: #26265a;
+    border: 1px solid #b9b9d6;
+    margin-left: 8px;
+}
