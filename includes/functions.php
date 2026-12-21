@@ -385,3 +385,49 @@ function pesanStatusProduk(string $status, string $kode): string
 
     return $pesan === "" ? "" : sprintf($pesan, $kode);
 }
+
+// ------------------------------------------------------------------
+// DELETE (baru di Pertemuan 12)
+// ------------------------------------------------------------------
+
+// Berapa pesanan yang merujuk produk ini? (FOREIGN KEY ON DELETE RESTRICT)
+function hitungPesananProduk(PDO $pdo, int $idProduk): int
+{
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM pesanan WHERE id_produk = :id");
+    $stmt->execute(["id" => $idProduk]);
+    return (int) $stmt->fetchColumn();
+}
+
+// Mengembalikan true jika tepat satu baris terhapus.
+function hapusProduk(PDO $pdo, int $id): bool
+{
+    $stmt = $pdo->prepare("DELETE FROM produk WHERE id = :id"); // WHERE wajib!
+    $stmt->execute(["id" => $id]);
+    return $stmt->rowCount() === 1;
+}
+
+// ------------------------------------------------------------------
+// Latihan Mandiri: Hapus Kategori
+// ------------------------------------------------------------------
+
+function ambilKategoriById(PDO $pdo, int $id): ?array
+{
+    $stmt = $pdo->prepare("SELECT id, nama FROM kategori WHERE id = :id");
+    $stmt->execute(["id" => $id]);
+    $kategori = $stmt->fetch();
+    return $kategori === false ? null : $kategori;
+}
+
+function hitungProdukKategori(PDO $pdo, int $idKategori): int
+{
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM produk WHERE id_kategori = :id");
+    $stmt->execute(["id" => $idKategori]);
+    return (int) $stmt->fetchColumn();
+}
+
+function hapusKategori(PDO $pdo, int $id): bool
+{
+    $stmt = $pdo->prepare("DELETE FROM kategori WHERE id = :id");
+    $stmt->execute(["id" => $id]);
+    return $stmt->rowCount() === 1;
+}

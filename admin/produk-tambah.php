@@ -23,7 +23,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (count($kesalahan) === 0) {
         tambahProduk($pdo, $input); // CREATE
-        header("Location: index.php?status=ditambah&kode=" . urlencode($input["kode"]), true, 303);
+        setFlash("sukses", "Produk {$input['kode']} berhasil ditambahkan."); // P12
+        header("Location: index.php", true, 303);
         exit;
     }
 }

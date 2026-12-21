@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . "/../includes/init.php";
+wajibLogin();
 
 $nama = "";
 $kesalahan = "";
@@ -15,13 +16,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $kesalahan = "Kategori {$nama} sudah ada.";
     } else {
         tambahKategori($pdo, $nama);
-        header("Location: kategori.php?status=ditambah", true, 303);
+        setFlash("sukses", "Kategori {$nama} berhasil ditambahkan.");
+        header("Location: kategori.php", true, 303);
         exit;
     }
 }
 
 $daftarKategori = ambilSemuaKategori($pdo);
-$status = (string) filter_input(INPUT_GET, "status");
 
 $judulHalaman = "Admin: Kategori";
 $menuAktif = "kategori";
@@ -31,9 +32,7 @@ require __DIR__ . "/../includes/header.php";
 <main class="wadah sempit">
     <h2>Kelola Kategori</h2>
 
-    <?php if ($status === "ditambah"): ?>
-        <p class="alert alert--sukses">Kategori baru berhasil ditambahkan.</p>
-    <?php endif; ?>
+    <?php require __DIR__ . "/../includes/flash.php"; ?>
 
     <form action="kategori.php" method="post" class="form" novalidate>
         <div class="isian">
@@ -51,6 +50,8 @@ require __DIR__ . "/../includes/header.php";
             <tr>
                 <th>ID</th>
                 <th>Nama Kategori</th>
+                <th>Jumlah Produk</th>
+                <th>Aksi</th>
             </tr>
         </thead>
         <tbody>
@@ -58,6 +59,11 @@ require __DIR__ . "/../includes/header.php";
                 <tr>
                     <td><?= $kategori["id"] ?></td>
                     <td><?= e($kategori["nama"]) ?></td>
+                    <td><?= $kategori["jumlah_produk"] ?></td>
+                    <td>
+                        <a class="tombol tombol--kecil tombol--bahaya"
+                           href="kategori-hapus.php?id=<?= $kategori["id"] ?>">Hapus</a>
+                    </td>
                 </tr>
             <?php endforeach; ?>
         </tbody>

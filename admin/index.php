@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . "/../includes/init.php";
+wajibLogin();
 
 // Proses POST: tambah stok +10
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -10,20 +11,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (is_int($idProduk)) {
         tambahStokProduk($pdo, $idProduk, 10);
-        header("Location: index.php?status=stok&kode=" . urlencode($kodeInput), true, 303);
+        setFlash("sukses", "Stok produk {$kodeInput} berhasil ditambah +10."); // P12: pesan flash
+        header("Location: index.php", true, 303);
         exit;
     }
 }
 
 $daftarProduk = ambilProduk($pdo);
-
-// Pesan setelah redirect (PRG) menggunakan fungsi pesanStatusProduk()
-$status = (string) filter_input(INPUT_GET, "status");
-$kodeProduk = filter_input(INPUT_GET, "kode", FILTER_VALIDATE_REGEXP, [
-    "options" => ["regexp" => "/^[A-Z][A-Z0-9]{1,9}$/"],
-]);
-
-$pesanSukses = is_string($kodeProduk) ? pesanStatusProduk($status, $kodeProduk) : "";
 
 $judulHalaman = "Admin: Produk";
 $menuAktif = "produk";
@@ -37,13 +31,7 @@ require __DIR__ . "/../includes/header.php";
         <a class="tombol" href="produk-tambah.php">+ Tambah Produk</a>
     </div>
 
-    <?php if ($pesanSukses !== ""): ?>
-        <p class="alert alert--sukses"><?= e($pesanSukses) ?></p>
-    <?php endif; ?>
-
-    <p class="alert alert--peringatan">
-        Halaman admin belum dilindungi login. Login ditambahkan di Pertemuan 12.
-    </p>
+    <?php require __DIR__ . "/../includes/flash.php"; ?>
 
     <table class="tabel">
         <thead>
@@ -66,6 +54,7 @@ require __DIR__ . "/../includes/header.php";
                     <td><?= $produk["stok"] ?></td>
                     <td>
                         <a class="tombol tombol--kecil" href="produk-edit.php?id=<?= $produk["id"] ?>">Edit</a>
+                        <a class="tombol tombol--kecil tombol--bahaya" href="produk-hapus.php?id=<?= $produk["id"] ?>">Hapus</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="id" value="<?= $produk["id"] ?>">
                             <input type="hidden" name="kode" value="<?= e($produk["kode"]) ?>">
